@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ритор — тренажёр выступления</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#f4f6fa;color:#19283b;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main {max-width:672px;margin:auto;padding:32px 16px 64px}
+header {border-top:5px solid #284fb6;padding:18px 0 22px}
+h1,h2,h3,p {margin:0}
+h1 {font-size:2.8rem;letter-spacing:-.06em}
+h2 {font-size:1.45rem;margin-bottom:16px}
+h3 {margin:18px 0 8px;font-size:1.08rem}
+section {background:white;border:1px solid #d8dfe9;border-radius:16px;padding:22px;margin-bottom:16px;overflow-wrap:anywhere}
+fieldset {border:0;margin:0;padding:0;min-width:0}
+.grid,.actions,.summary {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid,.actions {margin-top:16px}
+label {display:block;font-weight:650}
+input,button {font:inherit;border-radius:8px}
+input {width:100%;border:1px solid #8894a4;padding:10px;margin:5px 0 0}
+button {border:1px solid #3156aa;color:#254996;background:white;min-height:48px;padding:8px 16px;cursor:pointer;font-weight:650}
+button.primary {background:#284fb6;color:white}
+button:disabled,input:disabled {opacity:.57;cursor:not-allowed}
+:focus-visible {outline:2px solid #235acb;outline-offset:3px}
+small,.muted {color:#526174}
+[aria-invalid=true] {border-color:#aa253b}
+.error,.over {color:#a52139}
+.under {color:#176044}
+#practice {text-align:center}
+#practice h2 {text-align:left}
+#clock {font-size:64px;font-weight:700;line-height:1.15}
+#advance,#stop {width:100%;margin-top:16px}
+#advance span {display:block}
+#dots {color:#284fb6;letter-spacing:2px;font-size:12px;overflow-wrap:anywhere}
+#stop {background:#253347;color:white;border-color:#253347}
+#speech {margin-top:12px}
+.summary {grid-template-columns:repeat(3,minmax(0,1fr))}
+.metric,#counts {padding:12px;background:#f1f4f9;border-radius:8px}
+.metric strong {display:block;font-size:1.3rem}
+table {border-collapse:collapse;width:100%}
+td,th {text-align:left;padding:6px;border-bottom:1px solid #dbe1ea}
+td:last-child,th:last-child {text-align:right}
+#counts {margin-top:18px}
+#counts h3 {margin-top:0}
+blockquote {margin:6px 0;white-space:pre-wrap}
+.clamped {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.badge {margin-inline-start:.5em;font-size:.75rem;background:#ffe39b;padding:4px 8px;border-radius:5px;vertical-align:middle}
+.history-head {display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#clear {color:#98233a;border-color:#ae4d5f;font-size:.9rem}
+ul {padding:0;list-style:none;margin-bottom:0}
+li,#empty {border:1px solid #d7dfea;padding:14px;border-radius:8px;margin-top:10px}
+#empty {border-style:dashed;text-align:center}
+@media(max-width:480px){main{padding-top:16px}section{padding:16px}.actions,.summary{grid-template-columns:1fr}#demo{width:100%}.metric{display:flex;align-items:baseline;justify-content:space-between;gap:6px}.metric strong{font-size:1rem}#clock{font-size:48px}.history-head{display:block}}
+</style>
+<main>
+<header><h1>Ритор</h1><p class="muted">Тренажёр выступления по времени</p></header>
+<section><h2>Новая репетиция</h2>
+<form id="form" novalidate><fieldset id="fields">
+<label for="titleInput">Название выступления</label><input id="titleInput" placeholder="Защита проекта Ритор" aria-describedby="titleHint"><small id="titleHint"></small>
+<div class="grid">
+<div><label for="minutes">Лимит, мин</label><input id="minutes" type="number" min="1" max="30" value="5" aria-describedby="minutesHint"><small id="minutesHint">от 1 до 30</small></div>
+<div><label for="slides">Слайдов</label><input id="slides" type="number" min="1" max="30" value="6" aria-describedby="slidesHint"><small id="slidesHint">от 1 до 30</small></div>
+</div><div class="actions"><button class="primary">Старт</button><div><button type="button" id="demo">Демо-данные</button><br><small>Пример отчёта без микрофона</small></div></div>
+</fieldset></form></section>
+<section id="practice" hidden><h2 id="practiceHeading" tabindex="-1"></h2>
+<div id="clock">0:00</div><p id="limit"></p>
+<button id="advance"><span id="slide" aria-live="polite"></span><span>Нажмите — следующий слайд</span></button>
+<div id="dots" aria-hidden="true"></div><p id="instruction"></p><p class="muted" id="speech" role="status"></p><button id="stop">Стоп</button></section>
+<section id="report" hidden><h2 tabindex="-1" id="reportHeading"></h2><p id="demoNote" hidden>Тестовые данные. В историю не сохраняются.</p><div id="summary" class="summary"></div>
+<h3>Время по слайдам</h3><table><thead><tr><th>Слайд</th><th>Время</th></tr></thead><tbody id="times"></tbody></table>
+<div id="counts"></div></section>
+<section><div class="history-head"><h2 id="historyHeading" tabindex="-1">История</h2><button id="clear" hidden>Очистить историю</button></div>
+<div id="empty"><span aria-hidden="true">📋</span><p>Репетиций пока нет. Заполните форму и нажмите „Старт“, чтобы провести первую.</p></div><ul id="records"></ul></section>
+</main>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+function append(parent, tag, value, className) {
+  const node = document.createElement(tag);
+  node.textContent = value;
+  if (className) node.className = className;
+  parent.append(node);
+  return node;
+}
+function duration(seconds) {
+  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2,"0");
+}
+function deviation(delta) {
+  if (!delta) return "0:00 точно в лимит";
+  return delta > 0 ? "+" + duration(delta) + " ▲ превышение" : "−" + duration(-delta) + " ▼ запас";
+}
+const tone = delta => delta > 0 ? "over" : delta < 0 ? "under" : "";
+const key = "ritor-history";
+function loadHistory() {
+  try {
+    const rows = JSON.parse(localStorage.getItem(key));
+    if (Array.isArray(rows) && rows.every(r => r && typeof r.title === "string" &&
+      typeof r.date === "string" && Number.isInteger(r.total) && Number.isInteger(r.delta) &&
+      (r.fillers === null || Number.isInteger(r.fillers)))) return rows;
+  } catch {}
+  return [];
+}
+let historyRows = loadHistory();
+function renderHistory() {
+  el("historyHeading").textContent = historyRows.length ? "История (" + historyRows.length + ")" : "История";
+  el("clear").hidden = !historyRows.length;
+  el("empty").hidden = !!historyRows.length;
+  const list = el("records");
+  list.replaceChildren();
+  for (const row of historyRows) {
+    const item = append(list,"li","");
+    append(item,"strong",row.title);
+    append(item,"div",row.date,"muted");
+    const line = append(item,"div",duration(row.total) + " · ");
+    append(line,"span",deviation(row.delta),tone(row.delta));
+    line.append(" · паразитов: " + (row.fillers ?? "—"));
+  }
+}
+el("clear").onclick = () => {
+  if (!confirm("Удалить все записи истории (" + historyRows.length + ")? Это действие нельзя отменить.")) {
+    el("clear").focus();
+    return;
+  }
+  historyRows = [];
+  try { localStorage.removeItem(key); } catch {}
+  renderHistory();
+  el("historyHeading").focus();
+};
+const dictionary = ["ну","типа","как бы","короче","это самое","так сказать"];
+function showReport(title, limit, total, times, transcript, demo=false) {
+  el("report").hidden = false;
+  const heading = el("reportHeading");
+  heading.textContent = "Отчёт · " + title;
+  if (demo) append(heading,"span","ДЕМО","badge");
+  el("demoNote").hidden = !demo;
+  const delta = total - limit;
+  const summary = el("summary");
+  summary.replaceChildren();
+  for (const [label,value,color] of [["Общее время",duration(total)],["Лимит",duration(limit)],["Отклонение",deviation(delta),tone(delta)]]) {
+    append(append(summary,"div",label,"metric"),"strong",value,color);
+  }
+  el("times").replaceChildren();
+  times.forEach((time,i) => {
+    const row = append(el("times"),"tr","",time === null ? "muted" : "");
+    append(row,"td","Слайд " + (i+1) + (time === null ? " · не пройден" : ""));
+    append(row,"td",duration(time ?? 0));
+  });
+  const counts = el("counts");
+  counts.replaceChildren();
+  append(counts,"h3","Примерный подсчёт");
+  let fillers = null;
+  if (transcript === null) {
+    append(counts,"strong","ⓘ Подсчёт недоступен");
+    append(counts,"p","Браузер не смог распознать речь: нет поддержки распознавания или доступа к микрофону. Время и слайды посчитаны полностью.");
+  } else {
+    const words = transcript.toLowerCase().match(/\p{L}+/gu) || [];
+    const hits = new Map();
+    words.forEach((word,i) => {
+      for (const phrase of dictionary) {
+        if (phrase.split(" ").every((part,j) => words[i+j] === part)) hits.set(phrase,(hits.get(phrase) || 0)+1);
+      }
+    });
+    fillers = [...hits.values()].reduce((a,b) => a+b,0);
+    append(counts,"p","Слов: " + words.length + " · Паразитов: " + fillers + " · Темп: ≈ " + (total ? Math.round(words.length*60/total) : 0) + " слов/мин");
+    const breakdown = [...hits].sort((a,b) => b[1]-a[1]).map(([p,n]) => p+" — "+n);
+    append(counts,"p",words.length ? breakdown.join(" · ") || "Слов-паразитов не найдено" : "Речь не распознана");
+    if (words.length) {
+      append(counts,"strong","Распознанный текст");
+      const quote = append(counts,"blockquote",transcript,"clamped");
+      const toggle = append(counts,"button","Показать полностью");
+      toggle.hidden = quote.scrollHeight <= quote.clientHeight;
+      toggle.onclick = () => {
+        const collapsed = quote.classList.toggle("clamped");
+        toggle.textContent = collapsed ? "Показать полностью" : "Свернуть";
+      };
+    }
+    append(counts,"small","Подсчёт по автоматическому распознаванию речи, возможны неточности.");
+  }
+  heading.focus();
+  heading.scrollIntoView({block:"start"});
+  return fillers;
+}
+el("demo").onclick = () => showReport("Защита проекта Ритор",300,325,[40,55,70,50,65,45],"ну, мы как бы сделали сайт, типа, для репетиции",true);
+let active = null;
+function listen(run) {
+  const API = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function unavailable() {
+    run.failed = true;
+    el("speech").textContent = "Распознавание недоступно — время и слайды будут посчитаны, подсчёт слов — нет";
+  }
+  if (!API) return unavailable();
+  try {
+    const recognizer = new API();
+    run.recognizer = recognizer;
+    const current = () => active === run && run.recognizer === recognizer && !run.failed;
+    const phrases = [];
+    run.sessions.push(phrases);
+    recognizer.lang = "ru-RU";
+    recognizer.continuous = true;
+    recognizer.interimResults = false;
+    recognizer.onstart = () => {
+      if (current() && !run.stopping) el("speech").textContent = "🎙 Распознавание речи включено";
+    };
+    recognizer.onresult = event => {
+      if (!current()) return;
+      for (let i=event.resultIndex;i<event.results.length;i++) {
+        if (event.results[i].isFinal) phrases[i] = event.results[i][0].transcript.trim();
+      }
+    };
+    recognizer.onerror = event => {
+      if (current() && event.error !== "no-speech") unavailable();
+    };
+    recognizer.onend = () => {
+      if (active !== run || run.recognizer !== recognizer) return;
+      run.recognizer = null;
+      if (run.stopping) return finish(run);
+      if (run.failed) return;
+      run.retry = setTimeout(() => { if (active === run && !run.failed && !run.stopping) listen(run); },200);
+    };
+    recognizer.start();
+  } catch { run.recognizer = null; unavailable(); }
+}
+const inputs = [el("titleInput"),el("minutes"),el("slides")];
+const errors = ["Введите название выступления","Лимит — целое число минут от 1 до 30","Число слайдов — целое число от 1 до 30"];
+function mark(input, invalid) {
+  const hint = el(input.getAttribute("aria-describedby"));
+  hint.textContent = invalid ? "⚠ " + errors[inputs.indexOf(input)] : input.type === "number" ? "от 1 до 30" : "";
+  hint.className = invalid ? "error" : "";
+  input.setAttribute("aria-invalid",String(invalid));
+}
+inputs.forEach(input => input.oninput = () => mark(input,false));
+const elapsed = run => Math.floor((performance.now()-run.start)/1000);
+function drawSlide(run) {
+  const last = run.index === run.times.length-1;
+  el("slide").textContent = "Слайд " + (run.index+1) + " из " + run.times.length;
+  el("dots").textContent = "●".repeat(run.index+1)+"○".repeat(run.times.length-run.index-1);
+  el("advance").disabled = last;
+  el("instruction").textContent = last ? "Последний слайд. Нажмите „Стоп“, чтобы завершить" : "Пробел — следующий слайд";
+}
+el("form").onsubmit = event => {
+  event.preventDefault();
+  if (active) return;
+  let first;
+  for (const input of inputs) {
+    const n = input.valueAsNumber;
+    const valid = input.type === "number" ? Number.isInteger(n) && n>=1 && n<=30 : !!input.value.trim();
+    mark(input,!valid);
+    if (!valid && !first) first = input;
+  }
+  if (first) return first.focus();
+  const run = active = {title:inputs[0].value.trim(),limit:inputs[1].valueAsNumber*60,times:Array(inputs[2].valueAsNumber).fill(null),index:0,start:performance.now(),boundary:0,sessions:[]};
+  el("fields").disabled = true;
+  el("report").hidden = true;
+  el("practice").hidden = false;
+  el("practiceHeading").textContent = "Репетиция · " + run.title;
+  el("practiceHeading").focus();
+  el("clock").textContent = "0:00";
+  el("limit").textContent = "из " + duration(run.limit) + " по лимиту";
+  drawSlide(run);
+  run.tick = setInterval(() => el("clock").textContent = duration(elapsed(run)),200);
+  el("speech").textContent = "Подключение микрофона…";
+  listen(run);
+};
+function advance() {
+  const run = active;
+  if (!run || run.stopping || run.index === run.times.length-1) return;
+  const now = elapsed(run);
+  run.times[run.index++] = now-run.boundary;
+  run.boundary = now;
+  drawSlide(run);
+}
+el("advance").onclick = advance;
+document.addEventListener("keydown",event => {
+  if (active && event.code === "Space" && !event.target.matches("input,textarea")) {
+    event.preventDefault();
+    if (!event.repeat) advance();
+  }
+});
+el("stop").onclick = () => {
+  const run = active;
+  if (!run || run.stopping) return;
+  run.stopping = true;
+  run.total = elapsed(run);
+  run.times[run.index] = run.total-run.boundary;
+  el("clock").textContent = duration(run.total);
+  el("stop").disabled = true;
+  el("advance").disabled = true;
+  clearTimeout(run.retry);
+  clearInterval(run.tick);
+  if (!run.recognizer) return finish(run);
+  el("speech").textContent = "Завершаем распознавание…";
+  // Chrome может прислать последний result между stop() и событием end.
+  function forceFinish() {
+    if (active !== run) return;
+    try { run.recognizer?.abort(); } catch {}
+    finish(run);
+  }
+  run.endTimeout = setTimeout(forceFinish, 5000);
+  try { run.recognizer.stop(); } catch { forceFinish(); }
+};
+function finish(run) {
+  if (active !== run) return;
+  active = null;
+  clearTimeout(run.endTimeout);
+  const total = run.total;
+  el("stop").disabled = false;
+  el("fields").disabled = false;
+  el("practice").hidden = true;
+  const transcript = run.failed ? null : run.sessions.flat().join(" ");
+  const fillers = showReport(run.title,run.limit,total,run.times,transcript);
+  const date = new Date().toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+  historyRows.unshift({title:run.title,date,total,delta:total-run.limit,fillers});
+  try { localStorage.setItem(key,JSON.stringify(historyRows)); } catch {}
+  renderHistory();
+}
+renderHistory();
+</script>
+</html>
