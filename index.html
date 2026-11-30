@@ -92,16 +92,48 @@ function deviation(delta) {
 }
 const tone = delta => delta > 0 ? "over" : delta < 0 ? "under" : "";
 const key = "ritor-history";
+let historyRows = [];
+let memoryOnly = false;
 function loadHistory() {
+  if (memoryOnly) return historyRows;
+  let raw;
+  try { raw = localStorage.getItem(key); }
+  catch { memoryOnly = true; return historyRows; }
   try {
-    const rows = JSON.parse(localStorage.getItem(key));
+    const rows = JSON.parse(raw);
     if (Array.isArray(rows) && rows.every(r => r && typeof r.title === "string" &&
       typeof r.date === "string" && Number.isInteger(r.total) && Number.isInteger(r.delta) &&
       (r.fillers === null || Number.isInteger(r.fillers)))) return rows;
   } catch {}
   return [];
 }
-let historyRows = loadHistory();
+historyRows = loadHistory();
+function updateHistory(row) {
+  function commit() {
+    const current = loadHistory();
+    historyRows = row ? [row, ...current] : [];
+    if (!memoryOnly) {
+      try {
+        if (row) localStorage.setItem(key, JSON.stringify(historyRows));
+        else localStorage.removeItem(key);
+      } catch { memoryOnly = true; }
+    }
+    renderHistory();
+  }
+  if (navigator.locks) {
+    return navigator.locks.request(key, commit).catch(() => {
+      memoryOnly = true;
+      commit();
+    });
+  }
+  commit();
+}
+window.addEventListener("storage", event => {
+  if (!memoryOnly && (event.key === key || event.key === null)) {
+    historyRows = loadHistory();
+    renderHistory();
+  }
+});
 function renderHistory() {
   el("historyHeading").textContent = historyRows.length ? "История (" + historyRows.length + ")" : "История";
   el("clear").hidden = !historyRows.length;
@@ -117,14 +149,12 @@ function renderHistory() {
     line.append(" · паразитов: " + (row.fillers ?? "—"));
   }
 }
-el("clear").onclick = () => {
+el("clear").onclick = async () => {
   if (!confirm("Удалить все записи истории (" + historyRows.length + ")? Это действие нельзя отменить.")) {
     el("clear").focus();
     return;
   }
-  historyRows = [];
-  try { localStorage.removeItem(key); } catch {}
-  renderHistory();
+  await updateHistory(null);
   el("historyHeading").focus();
 };
 const dictionary = ["ну","типа","как бы","короче","это самое","так сказать"];
@@ -310,9 +340,7 @@ function finish(run) {
   const transcript = run.failed ? null : run.sessions.flat().join(" ");
   const fillers = showReport(run.title,run.limit,total,run.times,transcript);
   const date = new Date().toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
-  historyRows.unshift({title:run.title,date,total,delta:total-run.limit,fillers});
-  try { localStorage.setItem(key,JSON.stringify(historyRows)); } catch {}
-  renderHistory();
+  updateHistory({title:run.title,date,total,delta:total-run.limit,fillers});
 }
 renderHistory();
 </script>
