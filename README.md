@@ -45,7 +45,7 @@ python3 -m http.server 8000
  
 - В Chrome звук для распознавания отправляется на серверы Google. Это свойство Web Speech API, а не самого приложения.
 - Распознавание перезапускается в обработчике `onend`. Это решение команды, проверенное в Chrome (запись 4 журнала). Документация MDN такого правила не даёт (см. запрос к DeepWiki).
-- Живую речь с микрофоном QA проверил не полностью (`review.md`, раздел 5).
+- Распознавание речи с паузой проверено вручную в Google Chrome: обе фразы попали в отчёт (`review.md`, раздел 5; запись 4 журнала). Точность распознавания отдельно не измеряли.
 ## Участники
  
 | Участник | Группа | Вклад |
@@ -79,8 +79,8 @@ QA нашёл дефект QA-01 (потеря записи истории пр�
  
 Скриншоты работы агентов:
  
-- analyst: `screenshots/analyst-1-run.png`, `analyst-2-spec-written.png`, `analyst-3-skill-rerun.png`, `analyst-4-skill-point7.png`, `analyst-5-spec-v2-checks.png`
-- designer: `screenshots/designer-1-run.png`, `designer-2-answers.png`
+- analyst: [analyst-3-skill-rerun.png](screenshots/analyst-3-skill-rerun.png), [analyst-4-skill-point7.png](screenshots/analyst-4-skill-point7.png), [analyst-5-spec-v2-checks.png](screenshots/analyst-5-spec-v2-checks.png)
+- designer: [designer-1-run.png](screenshots/designer-1-run.png), [designer-2-answers.png](screenshots/designer-2-answers.png)
 ## MCP
  
 Подключены два сторонних MCP-сервера (`.mcp.json` для Claude Code, `.vscode/mcp.json` для Copilot):
@@ -90,10 +90,14 @@ QA нашёл дефект QA-01 (потеря записи истории пр�
 | deepwiki | `read_wiki_structure`, `ask_wiki_question` | вопрос по репозиторию `mdn/content`: как работает `SpeechRecognition.continuous` и нужен ли перезапуск в `onend` |
 | microsoft-learn | `microsoft_docs_search`, `microsoft_docs_fetch` | документация о конфликтах слияния в Git |
  
-Скриншоты вызовов:
+Вызов DeepWiki и его результат:
  
-- DeepWiki: `screenshots/mcp-deepwiki-1-call.png`, `mcp-deepwiki-2-answer.png`, `mcp-deepwiki-3-sources.png`, `mcp-deepwiki-4-raw-output.png`
-- Microsoft Learn: `screenshots/mcp-learn-1-call.png`, `mcp-learn-2-answer.png`
+![Вызов MCP-сервера DeepWiki: read_wiki_structure и ask_wiki_question](screenshots/mcp-deepwiki-1-call.png)
+ 
+Остальные скриншоты:
+ 
+- DeepWiki: [mcp-deepwiki-2-answer.png](screenshots/mcp-deepwiki-2-answer.png), [mcp-deepwiki-3-sources.png](screenshots/mcp-deepwiki-3-sources.png), [mcp-deepwiki-4-raw-output.png](screenshots/mcp-deepwiki-4-raw-output.png)
+- Microsoft Learn: [mcp-learn-1-call.png](screenshots/mcp-learn-1-call.png), [mcp-learn-2-answer.png](screenshots/mcp-learn-2-answer.png)
 ## Пользовательское тестирование
  
 ЗАПОЛНИТЬ: кого проверяли (3–5 человек), что пошло не так, что исправили. Подробности в `testing.md`.
