@@ -102,8 +102,9 @@ function loadHistory() {
   try {
     const rows = JSON.parse(raw);
     if (Array.isArray(rows) && rows.every(r => r && typeof r.title === "string" &&
-      typeof r.date === "string" && Number.isInteger(r.total) && Number.isInteger(r.delta) &&
-      (r.fillers === null || Number.isInteger(r.fillers)))) return rows;
+      typeof r.date === "string" && Number.isInteger(r.total) && r.total >= 0 &&
+      Number.isInteger(r.delta) &&
+      (r.fillers === null || (Number.isInteger(r.fillers) && r.fillers >= 0)))) return rows;
   } catch {}
   return [];
 }
