@@ -39,6 +39,8 @@ small,.muted {color:#526174}
 .metric,#counts {padding:12px;background:#f1f4f9;border-radius:8px}
 .metric strong {display:block;font-size:1.3rem}
 table {border-collapse:collapse;width:100%}
+#longestSlide:not(:empty) {margin-bottom:8px}
+#times tr.longest {font-weight:700}
 td,th {text-align:left;padding:6px;border-bottom:1px solid #dbe1ea}
 td:last-child,th:last-child {text-align:right}
 #counts {margin-top:18px}
@@ -68,7 +70,9 @@ li,#empty {border:1px solid #d7dfea;padding:14px;border-radius:8px;margin-top:10
 <button id="advance"><span id="slide" aria-live="polite"></span><span>Нажмите — следующий слайд</span></button>
 <div id="dots" aria-hidden="true"></div><p id="instruction"></p><p class="muted" id="speech" role="status"></p><button id="stop">Стоп</button></section>
 <section id="report" hidden><h2 tabindex="-1" id="reportHeading"></h2><p id="demoNote" hidden>Тестовые данные. В историю не сохраняются.</p><div id="summary" class="summary"></div>
-<h3>Время по слайдам</h3><table><thead><tr><th>Слайд</th><th>Время</th></tr></thead><tbody id="times"></tbody></table>
+<h3>Время по слайдам</h3>
+<p id="longestSlide"></p>
+<table><thead><tr><th>Слайд</th><th>Время</th></tr></thead><tbody id="times"></tbody></table>
 <div id="counts"></div></section>
 <section><div class="history-head"><h2 id="historyHeading" tabindex="-1">История</h2><button id="clear" hidden>Очистить историю</button></div>
 <div id="empty"><span aria-hidden="true">📋</span><p>Репетиций пока нет. Заполните форму и нажмите „Старт“, чтобы провести первую.</p></div><ul id="records"></ul></section>
@@ -171,12 +175,27 @@ function showReport(title, limit, total, times, transcript, demo=false) {
   for (const [label,value,color] of [["Общее время",duration(total)],["Лимит",duration(limit)],["Отклонение",deviation(delta),tone(delta)]]) {
     append(append(summary,"div",label,"metric"),"strong",value,color);
   }
+  const completedTimes = times.filter(time => time !== null);
+  const maxTime = completedTimes.length ? Math.max(...completedTimes) : null;
+  const longestSlides = [];
+  const caption = el("longestSlide");
+  caption.textContent = "";
   el("times").replaceChildren();
   times.forEach((time,i) => {
     const row = append(el("times"),"tr","",time === null ? "muted" : "");
+    if (time !== null && time === maxTime) {
+      row.classList.add("longest");
+      longestSlides.push(String(i+1));
+    }
     append(row,"td","Слайд " + (i+1) + (time === null ? " · не пройден" : ""));
     append(row,"td",duration(time ?? 0));
   });
+  if (longestSlides.length === 1) {
+    caption.textContent = "Самый долгий слайд — № " + longestSlides[0] + ", " + duration(maxTime);
+  } else if (longestSlides.length > 1) {
+    const numbers = new Intl.ListFormat("ru").format(longestSlides);
+    caption.textContent = "Самые долгие слайды — № " + numbers + ", по " + duration(maxTime);
+  }
   const counts = el("counts");
   counts.replaceChildren();
   append(counts,"h3","Примерный подсчёт");
